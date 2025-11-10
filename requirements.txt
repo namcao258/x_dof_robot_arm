@@ -1,0 +1,28 @@
+# xDOF Robot Arm - Required Python Packages
+
+# Core dependencies
+numpy>=1.20.0
+matplotlib>=3.3.0
+
+# Optional but recommended
+scipy>=1.7.0          # For optimization-based IK and spline interpolation
+
+# GUI dependencies
+# Tkinter usually comes with Python installation
+pillow>=8.0.0         # For image handling in DH from Image tool
+# For Web GUI (optional):
+# flask>=2.0.0          # Web server for web GUI
+# plotly>=5.0.0         # Interactive 3D plots for web GUI
+
+# Build dependencies (for creating standalone .exe)
+pyinstaller>=5.0.0    # For building standalone executables
+
+# Development dependencies (optional)
+# pytest>=6.0.0       # For unit testing
+# black>=21.0         # For code formatting
+# flake8>=3.9.0       # For code linting
+# mypy>=0.900         # For type checking
+
+# Documentation (optional)
+# sphinx>=4.0.0       # For generating documentation
+# sphinx-rtd-theme    # ReadTheDocs theme
