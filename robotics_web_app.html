@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>xDOF Robotics Toolkit - Web App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            background: #f8f9fa;
+            border: none;
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            background: #e9ecef;
+            color: #667eea;
+        }
+
+        .tab.active {
+            background: white;
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 30px;
+            animation: fadeIn 0.5s;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section {
+            background: #f8f9fa;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #dee2e6;
+            border-radius: 5px;
+            font-size: 1em;
+            transition: border 0.3s;
+        }
+
+        input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            background: #e7f3ff;
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #2196F3;
+        }
+
+        .result h4 {
+            color: #2196F3;
+            margin-bottom: 10px;
+        }
+
+        .result pre {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .slider-container {
+            margin-bottom: 20px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #dee2e6;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+        }
+
+        #visualization {
+            width: 100%;
+            height: 500px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 1.2em;
+            margin-top: 20px;
+        }
+
+        .info-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+
+        .info-box h4 {
+            color: #856404;
+            margin-bottom: 8px;
+        }
+
+        .info-box p {
+            color: #856404;
+            line-height: 1.6;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            background: #f8f9fa;
+            color: #666;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 xDOF Robotics Toolkit</h1>
+            <p>Web-based Robot Kinematics Calculator</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('fk')">Forward Kinematics</button>
+            <button class="tab" onclick="showTab('ik')">Inverse Kinematics</button>
+            <button class="tab" onclick="showTab('motor')">Motor Selection</button>
+            <button class="tab" onclick="showTab('about')">About</button>
+        </div>
+
+        <!-- Forward Kinematics Tab -->
+        <div id="fk" class="tab-content active">
+            <div class="info-box">
+                <h4>Forward Kinematics (FK)</h4>
+                <p>Tính toán vị trí và hướng của end-effector từ các góc khớp. Chọn robot và điều chỉnh các góc khớp bên dưới.</p>
+            </div>
+
+            <div class="section">
+                <h3>Chọn Robot</h3>
+                <div class="form-group">
+                    <label>Robot Type:</label>
+                    <select id="fk-robot-type" onchange="updateFKSliders()">
+                        <option value="2dof">2-DOF Planar (2 khớp)</option>
+                        <option value="3dof">3-DOF Planar (3 khớp)</option>
+                        <option value="ur5">UR5 (6 khớp)</option>
+                        <option value="puma560">PUMA 560 (6 khớp)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>Joint Angles</h3>
+                <div id="fk-sliders"></div>
+                <button onclick="calculateFK()" style="width: 100%; margin-top: 15px;">🔄 Tính FK</button>
+            </div>
+
+            <div id="fk-result"></div>
+        </div>
+
+        <!-- Inverse Kinematics Tab -->
+        <div id="ik" class="tab-content">
+            <div class="info-box">
+                <h4>Inverse Kinematics (IK)</h4>
+                <p>Tính toán các góc khớp cần thiết để đạt được vị trí mục tiêu. Nhập tọa độ X, Y, Z mong muốn.</p>
+            </div>
+
+            <div class="section">
+                <h3>Chọn Robot</h3>
+                <div class="form-group">
+                    <label>Robot Type:</label>
+                    <select id="ik-robot-type">
+                        <option value="2dof">2-DOF Planar</option>
+                        <option value="3dof">3-DOF Planar</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>Target Position</h3>
+                <div class="grid">
+                    <div class="form-group">
+                        <label>X (m):</label>
+                        <input type="number" id="ik-x" value="1.5" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label>Y (m):</label>
+                        <input type="number" id="ik-y" value="0.5" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label>Z (m):</label>
+                        <input type="number" id="ik-z" value="0.0" step="0.1">
+                    </div>
+                </div>
+                <button onclick="calculateIK()" style="width: 100%; margin-top: 15px;">🔄 Tính IK</button>
+            </div>
+
+            <div id="ik-result"></div>
+        </div>
+
+        <!-- Motor Selection Tab -->
+        <div id="motor" class="tab-content">
+            <div class="info-box">
+                <h4>Motor Torque Calculator</h4>
+                <p>Tính toán moment xoắn cần thiết cho mỗi động cơ dựa trên khối lượng link và payload.</p>
+            </div>
+
+            <div class="section">
+                <h3>Robot Configuration</h3>
+                <div class="form-group">
+                    <label>Number of Joints:</label>
+                    <input type="number" id="motor-dof" value="2" min="2" max="6" onchange="updateMotorInputs()">
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>Link Masses (kg)</h3>
+                <div id="motor-masses" class="grid"></div>
+            </div>
+
+            <div class="section">
+                <h3>Additional Parameters</h3>
+                <div class="grid">
+                    <div class="form-group">
+                        <label>Payload Mass (kg):</label>
+                        <input type="number" id="motor-payload" value="2.0" step="0.1" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Safety Factor:</label>
+                        <input type="number" id="motor-safety" value="1.5" step="0.1" min="1">
+                    </div>
+                </div>
+                <button onclick="calculateMotorTorque()" style="width: 100%; margin-top: 15px;">🔧 Tính Torque</button>
+            </div>
+
+            <div id="motor-result"></div>
+        </div>
+
+        <!-- About Tab -->
+        <div id="about" class="tab-content">
+            <div class="section">
+                <h3>Về xDOF Robotics Toolkit</h3>
+                <p style="line-height: 1.8; color: #555;">
+                    <strong>xDOF Robotics Toolkit</strong> là một thư viện Python chuyên nghiệp để tính toán động học cho robot tay máy nhiều bậc tự do.
+                    Web app này cho phép bạn sử dụng các chức năng cơ bản ngay trên trình duyệt mà không cần cài đặt Python.
+                </p>
+            </div>
+
+            <div class="section">
+                <h3>Tính năng</h3>
+                <ul style="line-height: 2; color: #555; padding-left: 20px;">
+                    <li>✅ Forward Kinematics (FK) - Tính vị trí từ góc khớp</li>
+                    <li>✅ Inverse Kinematics (IK) - Tính góc khớp từ vị trí</li>
+                    <li>✅ Motor Torque Calculation - Tính moment động cơ</li>
+                    <li>✅ Multiple Robot Support - Hỗ trợ nhiều loại robot</li>
+                    <li>✅ Interactive Interface - Giao diện trực quan</li>
+                </ul>
+            </div>
+
+            <div class="section">
+                <h3>Supported Robots</h3>
+                <ul style="line-height: 2; color: #555; padding-left: 20px;">
+                    <li>🤖 2-DOF Planar Robot</li>
+                    <li>🤖 3-DOF Planar Robot</li>
+                    <li>🤖 UR5 (6-DOF Industrial Robot)</li>
+                    <li>🤖 PUMA 560 (6-DOF Research Robot)</li>
+                </ul>
+            </div>
+
+            <div class="section">
+                <h3>GitHub Repository</h3>
+                <p style="line-height: 1.8; color: #555;">
+                    <strong>Full Python Version:</strong><br>
+                    <a href="https://github.com/namcao258/x_dof_robot_arm" target="_blank" style="color: #667eea; text-decoration: none; font-weight: 600;">
+                        https://github.com/namcao258/x_dof_robot_arm
+                    </a>
+                </p>
+            </div>
+
+            <div class="section">
+                <h3>Credits</h3>
+                <p style="line-height: 1.8; color: #555;">
+                    Developed by <strong>xDOF Robotics Team</strong><br>
+                    Built with ❤️ and Claude Code<br>
+                    Version 2.0.0
+                </p>
+            </div>
+        </div>
+
+        <footer>
+            <p>&copy; 2025 xDOF Robotics Toolkit | MIT License | Generated with Claude Code</p>
+        </footer>
+    </div>
+
+    <script>
+        // Tab switching
+        function showTab(tabName) {
+            const tabs = document.querySelectorAll('.tab');
+            const contents = document.querySelectorAll('.tab-content');
+
+            tabs.forEach(tab => tab.classList.remove('active'));
+            contents.forEach(content => content.classList.remove('active'));
+
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        // Robot DH parameters (Modified DH convention)
+        const robots = {
+            '2dof': {
+                name: '2-DOF Planar',
+                dof: 2,
+                dh: [
+                    { a: 1.0, alpha: 0, d: 0, theta: 0 },
+                    { a: 1.0, alpha: 0, d: 0, theta: 0 }
+                ]
+            },
+            '3dof': {
+                name: '3-DOF Planar',
+                dof: 3,
+                dh: [
+                    { a: 1.0, alpha: 0, d: 0, theta: 0 },
+                    { a: 0.8, alpha: 0, d: 0, theta: 0 },
+                    { a: 0.6, alpha: 0, d: 0, theta: 0 }
+                ]
+            },
+            'ur5': {
+                name: 'UR5',
+                dof: 6,
+                dh: [
+                    { a: 0, alpha: Math.PI/2, d: 0.08946, theta: 0 },
+                    { a: -0.425, alpha: 0, d: 0, theta: 0 },
+                    { a: -0.39225, alpha: 0, d: 0, theta: 0 },
+                    { a: 0, alpha: Math.PI/2, d: 0.10915, theta: 0 },
+                    { a: 0, alpha: -Math.PI/2, d: 0.09465, theta: 0 },
+                    { a: 0, alpha: 0, d: 0.0823, theta: 0 }
+                ]
+            },
+            'puma560': {
+                name: 'PUMA 560',
+                dof: 6,
+                dh: [
+                    { a: 0, alpha: Math.PI/2, d: 0.6718, theta: 0 },
+                    { a: 0.4318, alpha: 0, d: 0.1491, theta: 0 },
+                    { a: 0.0203, alpha: -Math.PI/2, d: 0, theta: 0 },
+                    { a: 0, alpha: Math.PI/2, d: 0.4318, theta: 0 },
+                    { a: 0, alpha: -Math.PI/2, d: 0, theta: 0 },
+                    { a: 0, alpha: 0, d: 0.0560, theta: 0 }
+                ]
+            }
+        };
+
+        // Matrix operations
+        function matrixMultiply(a, b) {
+            const result = Array(4).fill(0).map(() => Array(4).fill(0));
+            for (let i = 0; i < 4; i++) {
+                for (let j = 0; j < 4; j++) {
+                    for (let k = 0; k < 4; k++) {
+                        result[i][j] += a[i][k] * b[k][j];
+                    }
+                }
+            }
+            return result;
+        }
+
+        function dhMatrix(a, alpha, d, theta) {
+            const ct = Math.cos(theta);
+            const st = Math.sin(theta);
+            const ca = Math.cos(alpha);
+            const sa = Math.sin(alpha);
+
+            return [
+                [ct, -st*ca, st*sa, a*ct],
+                [st, ct*ca, -ct*sa, a*st],
+                [0, sa, ca, d],
+                [0, 0, 0, 1]
+            ];
+        }
+
+        // Initialize FK sliders
+        function updateFKSliders() {
+            const robotType = document.getElementById('fk-robot-type').value;
+            const robot = robots[robotType];
+            const container = document.getElementById('fk-sliders');
+            container.innerHTML = '';
+
+            for (let i = 0; i < robot.dof; i++) {
+                const div = document.createElement('div');
+                div.className = 'slider-container';
+                div.innerHTML = `
+                    <div class="slider-label">
+                        <label>Joint ${i+1} (deg):</label>
+                        <span id="fk-joint${i}-value">0°</span>
+                    </div>
+                    <input type="range" id="fk-joint${i}" min="-180" max="180" value="0" step="1"
+                           oninput="document.getElementById('fk-joint${i}-value').textContent = this.value + '°'">
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        // Forward Kinematics calculation
+        function calculateFK() {
+            const robotType = document.getElementById('fk-robot-type').value;
+            const robot = robots[robotType];
+            const joints = [];
+
+            for (let i = 0; i < robot.dof; i++) {
+                const deg = parseFloat(document.getElementById(`fk-joint${i}`).value);
+                joints.push(deg * Math.PI / 180);
+            }
+
+            let T = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]];
+
+            for (let i = 0; i < robot.dof; i++) {
+                const dh = robot.dh[i];
+                const Ti = dhMatrix(dh.a, dh.alpha, dh.d, joints[i] + dh.theta);
+                T = matrixMultiply(T, Ti);
+            }
+
+            const x = T[0][3].toFixed(4);
+            const y = T[1][3].toFixed(4);
+            const z = T[2][3].toFixed(4);
+
+            const resultDiv = document.getElementById('fk-result');
+            resultDiv.innerHTML = `
+                <div class="result">
+                    <h4>📍 Forward Kinematics Result</h4>
+                    <pre><strong>Robot:</strong> ${robot.name}
+<strong>Joint Angles:</strong> [${joints.map(j => (j*180/Math.PI).toFixed(1) + '°').join(', ')}]
+
+<strong>End-Effector Position:</strong>
+  X = ${x} m
+  Y = ${y} m
+  Z = ${z} m
+
+<strong>Distance from origin:</strong> ${Math.sqrt(x*x + y*y + z*z).toFixed(4)} m</pre>
+                </div>
+            `;
+        }
+
+        // Inverse Kinematics (Analytical for 2-DOF planar)
+        function calculateIK() {
+            const robotType = document.getElementById('ik-robot-type').value;
+            const x = parseFloat(document.getElementById('ik-x').value);
+            const y = parseFloat(document.getElementById('ik-y').value);
+            const resultDiv = document.getElementById('ik-result');
+
+            if (robotType === '2dof') {
+                const L1 = 1.0;
+                const L2 = 1.0;
+                const r = Math.sqrt(x*x + y*y);
+
+                if (r > L1 + L2 || r < Math.abs(L1 - L2)) {
+                    resultDiv.innerHTML = `
+                        <div class="result" style="background: #ffebee; border-left-color: #f44336;">
+                            <h4 style="color: #f44336;">❌ Target Unreachable</h4>
+                            <pre>Target position (${x}, ${y}) is outside the robot's workspace.
+Robot reach: ${(L1+L2).toFixed(2)} m
+Target distance: ${r.toFixed(2)} m</pre>
+                        </div>
+                    `;
+                    return;
+                }
+
+                // Elbow down solution
+                const cos_theta2 = (x*x + y*y - L1*L1 - L2*L2) / (2*L1*L2);
+                const sin_theta2 = -Math.sqrt(1 - cos_theta2*cos_theta2);
+                const theta2 = Math.atan2(sin_theta2, cos_theta2);
+
+                const k1 = L1 + L2*cos_theta2;
+                const k2 = L2*sin_theta2;
+                const theta1 = Math.atan2(y, x) - Math.atan2(k2, k1);
+
+                // Elbow up solution
+                const sin_theta2_up = Math.sqrt(1 - cos_theta2*cos_theta2);
+                const theta2_up = Math.atan2(sin_theta2_up, cos_theta2);
+                const k2_up = L2*sin_theta2_up;
+                const theta1_up = Math.atan2(y, x) - Math.atan2(k2_up, k1);
+
+                resultDiv.innerHTML = `
+                    <div class="result">
+                        <h4>🎯 Inverse Kinematics Result</h4>
+                        <pre><strong>Target Position:</strong> (${x}, ${y}, 0) m
+<strong>Robot:</strong> 2-DOF Planar
+
+<strong>Solution 1 (Elbow Down):</strong>
+  Joint 1: ${(theta1*180/Math.PI).toFixed(2)}°
+  Joint 2: ${(theta2*180/Math.PI).toFixed(2)}°
+
+<strong>Solution 2 (Elbow Up):</strong>
+  Joint 1: ${(theta1_up*180/Math.PI).toFixed(2)}°
+  Joint 2: ${(theta2_up*180/Math.PI).toFixed(2)}°</pre>
+                    </div>
+                `;
+            } else {
+                resultDiv.innerHTML = `
+                    <div class="result" style="background: #fff3cd; border-left-color: #ffc107;">
+                        <h4 style="color: #856404;">⚠️ Not Implemented</h4>
+                        <pre>IK for ${robotType} requires numerical solver.
+Please use the Python version for full IK capabilities.</pre>
+                    </div>
+                `;
+            }
+        }
+
+        // Update motor inputs
+        function updateMotorInputs() {
+            const dof = parseInt(document.getElementById('motor-dof').value);
+            const container = document.getElementById('motor-masses');
+            container.innerHTML = '';
+
+            for (let i = 0; i < dof; i++) {
+                const div = document.createElement('div');
+                div.className = 'form-group';
+                div.innerHTML = `
+                    <label>Link ${i+1} Mass (kg):</label>
+                    <input type="number" id="mass-${i}" value="1.0" step="0.1" min="0">
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        // Motor torque calculation
+        function calculateMotorTorque() {
+            const dof = parseInt(document.getElementById('motor-dof').value);
+            const masses = [];
+            for (let i = 0; i < dof; i++) {
+                masses.push(parseFloat(document.getElementById(`mass-${i}`).value));
+            }
+            const payload = parseFloat(document.getElementById('motor-payload').value);
+            const safety = parseFloat(document.getElementById('motor-safety').value);
+
+            const g = 9.81;
+            const torques = [];
+
+            // Simplified torque calculation (worst case - all links horizontal)
+            for (let i = 0; i < dof; i++) {
+                let torque = 0;
+                // Sum of all masses beyond this joint
+                for (let j = i; j < dof; j++) {
+                    torque += masses[j] * g * (dof - i);
+                }
+                torque += payload * g * (dof - i);
+                torque *= safety;
+                torques.push(torque);
+            }
+
+            let resultHTML = `
+                <div class="result">
+                    <h4>⚙️ Motor Torque Results</h4>
+                    <pre><strong>Configuration:</strong> ${dof}-DOF Robot
+<strong>Payload:</strong> ${payload} kg
+<strong>Safety Factor:</strong> ${safety}x
+
+<strong>Required Motor Torques:</strong>\n`;
+
+            torques.forEach((torque, i) => {
+                resultHTML += `  Motor ${i+1}: ${torque.toFixed(2)} Nm\n`;
+            });
+
+            resultHTML += `\n<strong>Note:</strong> These are simplified calculations for worst-case scenarios.
+For accurate results, use the Python version with full dynamics.</pre>
+                </div>
+            `;
+
+            document.getElementById('motor-result').innerHTML = resultHTML;
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            updateFKSliders();
+            updateMotorInputs();
+        };
+    </script>
+</body>
+</html>
