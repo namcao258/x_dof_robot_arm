@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>xDOF Robotics Toolkit - Web App</title>
+    <title>xDOF Robotics Toolkit - Professional Web App</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <style>
@@ -132,7 +132,7 @@
             color: #555;
         }
 
-        input[type="number"], select, textarea {
+        input[type="number"], select, textarea, input[type="text"] {
             width: 100%;
             padding: 10px;
             border: 2px solid #dee2e6;
@@ -141,7 +141,7 @@
             transition: border 0.3s;
         }
 
-        input[type="number"]:focus, select:focus, textarea:focus {
+        input[type="number"]:focus, select:focus, textarea:focus, input[type="text"]:focus {
             outline: none;
             border-color: #667eea;
         }
@@ -233,7 +233,7 @@
             border: none;
         }
 
-        #visualization {
+        #visualization, #custom-visualization {
             width: 100%;
             height: 500px;
             background: #1a1a2e;
@@ -292,13 +292,6 @@
             font-size: 0.9em;
         }
 
-        .control-panel {
-            background: white;
-            padding: 15px;
-            border-radius: 10px;
-            margin-bottom: 20px;
-        }
-
         .viz-info {
             position: absolute;
             top: 10px;
@@ -316,7 +309,7 @@
     <div class="container">
         <header>
             <h1>🤖 xDOF Robotics Toolkit</h1>
-            <p>Web-based Robot Kinematics Calculator with 3D Visualization</p>
+            <p>Professional Web-based Robot Kinematics Calculator with 3D Visualization</p>
         </header>
 
         <div class="tabs">
@@ -331,7 +324,7 @@
         <div id="fk" class="tab-content active">
             <div class="info-box">
                 <h4>Forward Kinematics (FK)</h4>
-                <p>Tính toán vị trí và hướng của end-effector từ các góc khớp. Chọn robot và điều chỉnh các góc khớp để xem visualization 3D.</p>
+                <p>Tính toán vị trí và hướng của end-effector từ các góc khớp. Chọn robot và điều chỉnh các góc khớp để xem visualization 3D real-time.</p>
             </div>
 
             <div class="two-column">
@@ -341,10 +334,20 @@
                         <div class="form-group">
                             <label>Robot Type:</label>
                             <select id="fk-robot-type" onchange="updateFKSliders()">
-                                <option value="2dof">2-DOF Planar (2 khớp)</option>
-                                <option value="3dof">3-DOF Planar (3 khớp)</option>
-                                <option value="ur5">UR5 (6 khớp)</option>
-                                <option value="puma560">PUMA 560 (6 khớp)</option>
+                                <optgroup label="Educational Robots">
+                                    <option value="2dof">2-DOF Planar</option>
+                                    <option value="3dof">3-DOF Planar</option>
+                                </optgroup>
+                                <optgroup label="Industrial Robots">
+                                    <option value="ur3">Universal Robots UR3</option>
+                                    <option value="ur5">Universal Robots UR5</option>
+                                    <option value="ur10">Universal Robots UR10</option>
+                                </optgroup>
+                                <optgroup label="Classic Robots">
+                                    <option value="puma560">PUMA 560</option>
+                                    <option value="scara">SCARA Robot</option>
+                                    <option value="stanford">Stanford Arm</option>
+                                </optgroup>
                             </select>
                         </div>
                     </div>
@@ -352,7 +355,7 @@
                     <div class="section">
                         <h3>Joint Angles</h3>
                         <div id="fk-sliders"></div>
-                        <button onclick="calculateFK()" style="width: 100%; margin-top: 15px;">🔄 Tính FK & Visualize</button>
+                        <button onclick="calculateFK()" style="width: 100%; margin-top: 15px;">🔄 Calculate FK & Visualize</button>
                     </div>
 
                     <div id="fk-result"></div>
@@ -410,7 +413,7 @@
                                 <input type="number" id="ik-z" value="0.0" step="0.1">
                             </div>
                         </div>
-                        <button onclick="calculateIK()" style="width: 100%; margin-top: 15px;">🎯 Tính IK</button>
+                        <button onclick="calculateIK()" style="width: 100%; margin-top: 15px;">🎯 Calculate IK</button>
                     </div>
 
                     <div id="ik-result"></div>
@@ -418,8 +421,10 @@
 
                 <div>
                     <div class="section">
-                        <h3>Workspace Visualization</h3>
-                        <div id="ik-visualization" style="width: 100%; height: 400px; background: #1a1a2e; border-radius: 10px;"></div>
+                        <h3>Workspace Info</h3>
+                        <div id="ik-workspace-info" style="padding: 20px; background: white; border-radius: 10px;">
+                            <p style="color: #666; text-align: center;">Select a robot and enter target position to see workspace info</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -429,66 +434,118 @@
         <div id="custom" class="tab-content">
             <div class="info-box">
                 <h4>Custom Robot Configuration</h4>
-                <p>Tạo robot tùy chỉnh bằng cách nhập DH parameters. Hỗ trợ cả Standard và Modified DH convention.</p>
+                <p>Tạo robot tùy chỉnh bằng cách nhập DH parameters. Hỗ trợ cả Standard và Modified DH convention. Có 3D visualization để kiểm tra cấu hình.</p>
             </div>
 
-            <div class="section">
-                <h3>Robot Configuration</h3>
-                <div class="grid">
-                    <div class="form-group">
-                        <label>Number of Joints (DOF):</label>
-                        <input type="number" id="custom-dof" value="2" min="2" max="6" onchange="updateCustomDHTable()">
+            <div class="two-column">
+                <div>
+                    <div class="section">
+                        <h3>Robot Configuration</h3>
+                        <div class="grid">
+                            <div class="form-group">
+                                <label>Number of Joints (DOF):</label>
+                                <input type="number" id="custom-dof" value="2" min="2" max="6" onchange="updateCustomDHTable()">
+                            </div>
+                            <div class="form-group">
+                                <label>DH Convention:</label>
+                                <select id="custom-convention">
+                                    <option value="modified">Modified (Craig)</option>
+                                    <option value="standard">Standard (DH)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Robot Name:</label>
+                                <input type="text" id="custom-name" value="My Custom Robot">
+                            </div>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label>DH Convention:</label>
-                        <select id="custom-convention">
-                            <option value="modified">Modified (Craig)</option>
-                            <option value="standard">Standard (DH)</option>
-                        </select>
+
+                    <div class="section">
+                        <h3>DH Parameters Table</h3>
+                        <p style="margin-bottom: 10px; color: #666;">Nhập các tham số DH cho mỗi khớp (góc tính bằng độ, khoảng cách bằng mét):</p>
+                        <div style="overflow-x: auto;">
+                            <table class="dh-table" id="custom-dh-table">
+                                <thead>
+                                    <tr>
+                                        <th>Joint</th>
+                                        <th>θ (theta) deg</th>
+                                        <th>d (m)</th>
+                                        <th>a (m)</th>
+                                        <th>α (alpha) deg</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="custom-dh-tbody">
+                                </tbody>
+                            </table>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px;">
+                            <button onclick="testCustomRobot()">🚀 Test & Visualize</button>
+                            <button onclick="visualizeCustomRobotOnly()" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">👁️ Update Visualization</button>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label>Robot Name:</label>
-                        <input type="text" id="custom-name" value="My Custom Robot" style="width: 100%;">
+
+                    <div id="custom-result"></div>
+                </div>
+
+                <div>
+                    <div class="section">
+                        <h3>3D Visualization</h3>
+                        <div id="custom-visualization">
+                            <div class="viz-info">
+                                <strong>Custom Robot Preview</strong><br>
+                                🖱️ Drag to rotate<br>
+                                📊 Real-time update
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
-
-            <div class="section">
-                <h3>DH Parameters Table</h3>
-                <p style="margin-bottom: 10px; color: #666;">Nhập các tham số DH cho mỗi khớp (góc tính bằng độ, khoảng cách bằng mét):</p>
-                <div style="overflow-x: auto;">
-                    <table class="dh-table" id="custom-dh-table">
-                        <thead>
-                            <tr>
-                                <th>Joint</th>
-                                <th>θ (theta) deg</th>
-                                <th>d (m)</th>
-                                <th>a (m)</th>
-                                <th>α (alpha) deg</th>
-                            </tr>
-                        </thead>
-                        <tbody id="custom-dh-tbody">
-                        </tbody>
-                    </table>
-                </div>
-                <button onclick="testCustomRobot()" style="width: 100%; margin-top: 15px;">🚀 Test Custom Robot</button>
-            </div>
-
-            <div id="custom-result"></div>
         </div>
 
         <!-- Motor Selection Tab -->
         <div id="motor" class="tab-content">
             <div class="info-box">
                 <h4>Motor Torque Calculator</h4>
-                <p>Tính toán moment xoắn cần thiết cho mỗi động cơ dựa trên khối lượng link và payload.</p>
+                <p>Tính toán moment xoắn cần thiết cho mỗi động cơ dựa trên cấu hình robot, khối lượng link và payload.</p>
             </div>
 
             <div class="section">
-                <h3>Robot Configuration</h3>
+                <h3>Select Robot Configuration</h3>
                 <div class="form-group">
-                    <label>Number of Joints:</label>
-                    <input type="number" id="motor-dof" value="2" min="2" max="6" onchange="updateMotorInputs()">
+                    <label>Robot Source:</label>
+                    <select id="motor-robot-source" onchange="updateMotorRobotConfig()">
+                        <option value="preset">Preset Robot</option>
+                        <option value="custom">Custom Robot (from Custom tab)</option>
+                        <option value="manual">Manual Configuration</option>
+                    </select>
+                </div>
+                <div id="motor-preset-config" style="display: block;">
+                    <div class="form-group">
+                        <label>Select Preset Robot:</label>
+                        <select id="motor-preset-robot" onchange="loadPresetRobotConfig()">
+                            <option value="2dof">2-DOF Planar</option>
+                            <option value="3dof">3-DOF Planar</option>
+                            <option value="ur3">UR3</option>
+                            <option value="ur5">UR5</option>
+                            <option value="ur10">UR10</option>
+                            <option value="puma560">PUMA 560</option>
+                            <option value="scara">SCARA</option>
+                            <option value="stanford">Stanford Arm</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="motor-manual-config" style="display: none;">
+                    <div class="form-group">
+                        <label>Number of Joints:</label>
+                        <input type="number" id="motor-manual-dof" value="2" min="2" max="6" onchange="updateMotorInputs()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>Robot DH Configuration</h3>
+                <div id="motor-dh-display" style="overflow-x: auto; background: white; padding: 15px; border-radius: 5px;">
+                    <p style="color: #666; text-align: center;">Select a robot to see its DH parameters</p>
                 </div>
             </div>
 
@@ -508,8 +565,12 @@
                         <label>Safety Factor:</label>
                         <input type="number" id="motor-safety" value="1.5" step="0.1" min="1">
                     </div>
+                    <div class="form-group">
+                        <label>Link Length Unit (for estimation):</label>
+                        <input type="number" id="motor-link-unit" value="1.0" step="0.1" min="0.1" title="Average link length in meters">
+                    </div>
                 </div>
-                <button onclick="calculateMotorTorque()" style="width: 100%; margin-top: 15px;">🔧 Tính Torque</button>
+                <button onclick="calculateMotorTorque()" style="width: 100%; margin-top: 15px;">🔧 Calculate Torques</button>
             </div>
 
             <div id="motor-result"></div>
@@ -528,24 +589,46 @@
             <div class="section">
                 <h3>Tính năng</h3>
                 <ul style="line-height: 2; color: #555; padding-left: 20px;">
-                    <li>✅ Forward Kinematics (FK) với 3D Visualization</li>
-                    <li>✅ Inverse Kinematics (IK) với analytical solutions</li>
-                    <li>✅ Custom Robot Creation với DH parameters</li>
-                    <li>✅ Motor Torque Calculation</li>
-                    <li>✅ Multiple Robot Support (2DOF, 3DOF, UR5, PUMA560)</li>
+                    <li>✅ Forward Kinematics với 3D Visualization real-time</li>
+                    <li>✅ Inverse Kinematics với analytical solutions</li>
+                    <li>✅ Custom Robot Creation với DH parameters & visualization</li>
+                    <li>✅ Motor Torque Calculation với robot configuration</li>
+                    <li>✅ 8 Preset Robots (2DOF, 3DOF, UR3, UR5, UR10, PUMA560, SCARA, Stanford)</li>
                     <li>✅ Interactive 3D Visualization với Three.js</li>
                 </ul>
             </div>
 
             <div class="section">
                 <h3>Supported Robots</h3>
-                <ul style="line-height: 2; color: #555; padding-left: 20px;">
-                    <li>🤖 2-DOF Planar Robot</li>
-                    <li>🤖 3-DOF Planar Robot</li>
-                    <li>🤖 UR5 (6-DOF Industrial Robot)</li>
-                    <li>🤖 PUMA 560 (6-DOF Research Robot)</li>
-                    <li>🤖 Custom Robots (User-defined DH parameters)</li>
-                </ul>
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                    <div>
+                        <strong style="color: #667eea;">Educational:</strong>
+                        <ul style="line-height: 1.8; color: #555; padding-left: 20px; margin-top: 5px;">
+                            <li>🤖 2-DOF Planar</li>
+                            <li>🤖 3-DOF Planar</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <strong style="color: #667eea;">Industrial:</strong>
+                        <ul style="line-height: 1.8; color: #555; padding-left: 20px; margin-top: 5px;">
+                            <li>🤖 UR3, UR5, UR10</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <strong style="color: #667eea;">Classic:</strong>
+                        <ul style="line-height: 1.8; color: #555; padding-left: 20px; margin-top: 5px;">
+                            <li>🤖 PUMA 560</li>
+                            <li>🤖 SCARA Robot</li>
+                            <li>🤖 Stanford Arm</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <strong style="color: #667eea;">Custom:</strong>
+                        <ul style="line-height: 1.8; color: #555; padding-left: 20px; margin-top: 5px;">
+                            <li>🤖 User-defined (2-6 DOF)</li>
+                        </ul>
+                    </div>
+                </div>
             </div>
 
             <div class="section">
@@ -563,7 +646,7 @@
                 <p style="line-height: 1.8; color: #555;">
                     Developed by <strong>xDOF Robotics Team</strong><br>
                     Built with ❤️ and Claude Code<br>
-                    Version 2.0.0 - Enhanced Web Edition
+                    Version 2.1.0 - Complete Web Edition
                 </p>
             </div>
         </div>
@@ -575,7 +658,7 @@
 
     <script>
         // ========================================================================
-        // ROBOT DEFINITIONS
+        // ROBOT DEFINITIONS - Extended with more robots
         // ========================================================================
 
         const robots = {
@@ -596,8 +679,20 @@
                     { a: 0.6, alpha: 0, d: 0, theta: 0 }
                 ]
             },
+            'ur3': {
+                name: 'Universal Robots UR3',
+                dof: 6,
+                dh: [
+                    { a: 0, alpha: Math.PI/2, d: 0.1519, theta: 0 },
+                    { a: -0.24365, alpha: 0, d: 0, theta: 0 },
+                    { a: -0.21325, alpha: 0, d: 0, theta: 0 },
+                    { a: 0, alpha: Math.PI/2, d: 0.11235, theta: 0 },
+                    { a: 0, alpha: -Math.PI/2, d: 0.08535, theta: 0 },
+                    { a: 0, alpha: 0, d: 0.0819, theta: 0 }
+                ]
+            },
             'ur5': {
-                name: 'UR5',
+                name: 'Universal Robots UR5',
                 dof: 6,
                 dh: [
                     { a: 0, alpha: Math.PI/2, d: 0.08946, theta: 0 },
@@ -606,6 +701,18 @@
                     { a: 0, alpha: Math.PI/2, d: 0.10915, theta: 0 },
                     { a: 0, alpha: -Math.PI/2, d: 0.09465, theta: 0 },
                     { a: 0, alpha: 0, d: 0.0823, theta: 0 }
+                ]
+            },
+            'ur10': {
+                name: 'Universal Robots UR10',
+                dof: 6,
+                dh: [
+                    { a: 0, alpha: Math.PI/2, d: 0.1273, theta: 0 },
+                    { a: -0.612, alpha: 0, d: 0, theta: 0 },
+                    { a: -0.5723, alpha: 0, d: 0, theta: 0 },
+                    { a: 0, alpha: Math.PI/2, d: 0.16395, theta: 0 },
+                    { a: 0, alpha: -Math.PI/2, d: 0.11985, theta: 0 },
+                    { a: 0, alpha: 0, d: 0.0922, theta: 0 }
                 ]
             },
             'puma560': {
@@ -619,12 +726,36 @@
                     { a: 0, alpha: -Math.PI/2, d: 0, theta: 0 },
                     { a: 0, alpha: 0, d: 0.0560, theta: 0 }
                 ]
+            },
+            'scara': {
+                name: 'SCARA Robot',
+                dof: 4,
+                dh: [
+                    { a: 0.35, alpha: 0, d: 0.4, theta: 0 },
+                    { a: 0.25, alpha: Math.PI, d: 0, theta: 0 },
+                    { a: 0, alpha: 0, d: 0, theta: 0 },  // Prismatic joint (d variable)
+                    { a: 0, alpha: 0, d: 0.1, theta: 0 }
+                ]
+            },
+            'stanford': {
+                name: 'Stanford Arm',
+                dof: 6,
+                dh: [
+                    { a: 0, alpha: -Math.PI/2, d: 0.412, theta: 0 },
+                    { a: 0, alpha: Math.PI/2, d: 0.154, theta: 0 },
+                    { a: 0, alpha: 0, d: 0, theta: 0 },  // Prismatic joint (d variable)
+                    { a: 0, alpha: -Math.PI/2, d: 0, theta: 0 },
+                    { a: 0, alpha: Math.PI/2, d: 0, theta: 0 },
+                    { a: 0, alpha: 0, d: 0.263, theta: 0 }
+                ]
             }
         };
 
         let customRobot = null;
         let scene, camera, renderer, controls;
+        let customScene, customCamera, customRenderer, customControls;
         let robotMeshes = [];
+        let customRobotMeshes = [];
 
         // ========================================================================
         // TAB MANAGEMENT
@@ -642,6 +773,8 @@
 
             if (tabName === 'fk') {
                 setTimeout(() => initThreeJS(), 100);
+            } else if (tabName === 'custom') {
+                setTimeout(() => initCustomThreeJS(), 100);
             }
         }
 
@@ -676,18 +809,16 @@
         }
 
         // ========================================================================
-        // THREE.JS VISUALIZATION
+        // THREE.JS VISUALIZATION - Main FK Tab
         // ========================================================================
 
         function initThreeJS() {
             const container = document.getElementById('visualization');
             if (!container || container.querySelector('canvas')) return;
 
-            // Scene setup
             scene = new THREE.Scene();
             scene.background = new THREE.Color(0x1a1a2e);
 
-            // Camera setup
             camera = new THREE.PerspectiveCamera(
                 75,
                 container.clientWidth / container.clientHeight,
@@ -697,17 +828,14 @@
             camera.position.set(3, 3, 3);
             camera.lookAt(0, 0, 0);
 
-            // Renderer setup
             renderer = new THREE.WebGLRenderer({ antialias: true });
             renderer.setSize(container.clientWidth, container.clientHeight);
             container.appendChild(renderer.domElement);
 
-            // Controls
             controls = new THREE.OrbitControls(camera, renderer.domElement);
             controls.enableDamping = true;
             controls.dampingFactor = 0.05;
 
-            // Lights
             const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
             scene.add(ambientLight);
 
@@ -715,15 +843,12 @@
             directionalLight.position.set(5, 5, 5);
             scene.add(directionalLight);
 
-            // Grid
             const gridHelper = new THREE.GridHelper(10, 20, 0x444444, 0x222222);
             scene.add(gridHelper);
 
-            // Axes helper
             const axesHelper = new THREE.AxesHelper(1);
             scene.add(axesHelper);
 
-            // Animation loop
             function animate() {
                 requestAnimationFrame(animate);
                 controls.update();
@@ -731,7 +856,6 @@
             }
             animate();
 
-            // Handle window resize
             window.addEventListener('resize', () => {
                 if (container.clientWidth > 0) {
                     camera.aspect = container.clientWidth / container.clientHeight;
@@ -741,12 +865,66 @@
             });
         }
 
-        function visualizeRobot(robot, jointAngles) {
-            if (!scene) return;
+        // THREE.JS VISUALIZATION - Custom Robot Tab
+        function initCustomThreeJS() {
+            const container = document.getElementById('custom-visualization');
+            if (!container || container.querySelector('canvas')) return;
+
+            customScene = new THREE.Scene();
+            customScene.background = new THREE.Color(0x1a1a2e);
+
+            customCamera = new THREE.PerspectiveCamera(
+                75,
+                container.clientWidth / container.clientHeight,
+                0.1,
+                1000
+            );
+            customCamera.position.set(3, 3, 3);
+            customCamera.lookAt(0, 0, 0);
+
+            customRenderer = new THREE.WebGLRenderer({ antialias: true });
+            customRenderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(customRenderer.domElement);
+
+            customControls = new THREE.OrbitControls(customCamera, customRenderer.domElement);
+            customControls.enableDamping = true;
+            customControls.dampingFactor = 0.05;
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            customScene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(5, 5, 5);
+            customScene.add(directionalLight);
+
+            const gridHelper = new THREE.GridHelper(10, 20, 0x444444, 0x222222);
+            customScene.add(gridHelper);
+
+            const axesHelper = new THREE.AxesHelper(1);
+            customScene.add(axesHelper);
+
+            function animate() {
+                requestAnimationFrame(animate);
+                customControls.update();
+                customRenderer.render(customScene, customCamera);
+            }
+            animate();
+
+            window.addEventListener('resize', () => {
+                if (container.clientWidth > 0) {
+                    customCamera.aspect = container.clientWidth / container.clientHeight;
+                    customCamera.updateProjectionMatrix();
+                    customRenderer.setSize(container.clientWidth, container.clientHeight);
+                }
+            });
+        }
+
+        function visualizeRobot(robot, jointAngles, targetScene, meshArray) {
+            if (!targetScene) return;
 
             // Clear previous robot
-            robotMeshes.forEach(mesh => scene.remove(mesh));
-            robotMeshes = [];
+            meshArray.forEach(mesh => targetScene.remove(mesh));
+            meshArray.length = 0;
 
             // Calculate link positions
             let T = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]];
@@ -768,7 +946,6 @@
                 const start = positions[i];
                 const end = positions[i + 1];
 
-                // Link cylinder
                 const direction = new THREE.Vector3(
                     end.x - start.x,
                     end.y - start.y,
@@ -793,8 +970,8 @@
                     const axis = new THREE.Vector3(0, 1, 0);
                     cylinder.quaternion.setFromUnitVectors(axis, direction.normalize());
 
-                    scene.add(cylinder);
-                    robotMeshes.push(cylinder);
+                    targetScene.add(cylinder);
+                    meshArray.push(cylinder);
                 }
 
                 // Joint sphere
@@ -805,8 +982,8 @@
                 });
                 const joint = new THREE.Mesh(jointGeometry, jointMaterial);
                 joint.position.set(end.x, end.y, end.z);
-                scene.add(joint);
-                robotMeshes.push(joint);
+                targetScene.add(joint);
+                meshArray.push(joint);
             }
 
             // End-effector marker
@@ -819,8 +996,8 @@
             const ee = new THREE.Mesh(eeGeometry, eeMaterial);
             const lastPos = positions[positions.length - 1];
             ee.position.set(lastPos.x, lastPos.y, lastPos.z);
-            scene.add(ee);
-            robotMeshes.push(ee);
+            targetScene.add(ee);
+            meshArray.push(ee);
         }
 
         // ========================================================================
@@ -877,6 +1054,7 @@
                 <div class="result">
                     <h4>📍 Forward Kinematics Result</h4>
                     <pre><strong>Robot:</strong> ${robot.name}
+<strong>DOF:</strong> ${robot.dof}
 <strong>Joint Angles:</strong> [${joints.map(j => (j*180/Math.PI).toFixed(1) + '°').join(', ')}]
 
 <strong>End-Effector Position:</strong>
@@ -888,8 +1066,7 @@
                 </div>
             `;
 
-            // Visualize robot
-            visualizeRobot(robot, joints);
+            visualizeRobot(robot, joints, scene, robotMeshes);
         }
 
         // ========================================================================
@@ -900,6 +1077,7 @@
             const robotType = document.getElementById('ik-robot-type').value;
             const x = parseFloat(document.getElementById('ik-x').value);
             const y = parseFloat(document.getElementById('ik-y').value);
+            const z = parseFloat(document.getElementById('ik-z').value);
             const resultDiv = document.getElementById('ik-result');
 
             if (robotType === '2dof') {
@@ -911,7 +1089,7 @@
                     resultDiv.innerHTML = `
                         <div class="result" style="background: #ffebee; border-left-color: #f44336;">
                             <h4 style="color: #f44336;">❌ Target Unreachable</h4>
-                            <pre>Target position (${x}, ${y}) is outside the robot's workspace.
+                            <pre>Target position (${x}, ${y}, ${z}) is outside the robot's workspace.
 Robot reach: ${(L1+L2).toFixed(2)} m
 Target distance: ${r.toFixed(2)} m</pre>
                         </div>
@@ -919,7 +1097,6 @@ Target distance: ${r.toFixed(2)} m</pre>
                     return;
                 }
 
-                // Elbow down solution
                 const cos_theta2 = (x*x + y*y - L1*L1 - L2*L2) / (2*L1*L2);
                 const sin_theta2 = -Math.sqrt(1 - cos_theta2*cos_theta2);
                 const theta2 = Math.atan2(sin_theta2, cos_theta2);
@@ -928,7 +1105,6 @@ Target distance: ${r.toFixed(2)} m</pre>
                 const k2 = L2*sin_theta2;
                 const theta1 = Math.atan2(y, x) - Math.atan2(k2, k1);
 
-                // Elbow up solution
                 const sin_theta2_up = Math.sqrt(1 - cos_theta2*cos_theta2);
                 const theta2_up = Math.atan2(sin_theta2_up, cos_theta2);
                 const k2_up = L2*sin_theta2_up;
@@ -937,7 +1113,7 @@ Target distance: ${r.toFixed(2)} m</pre>
                 resultDiv.innerHTML = `
                     <div class="result">
                         <h4>🎯 Inverse Kinematics Result</h4>
-                        <pre><strong>Target Position:</strong> (${x}, ${y}, 0) m
+                        <pre><strong>Target Position:</strong> (${x}, ${y}, ${z}) m
 <strong>Robot:</strong> 2-DOF Planar
 
 <strong>Solution 1 (Elbow Down):</strong>
@@ -947,6 +1123,60 @@ Target distance: ${r.toFixed(2)} m</pre>
 <strong>Solution 2 (Elbow Up):</strong>
   Joint 1: ${(theta1_up*180/Math.PI).toFixed(2)}°
   Joint 2: ${(theta2_up*180/Math.PI).toFixed(2)}°</pre>
+                    </div>
+                `;
+            } else if (robotType === '3dof') {
+                const L1 = 1.0;
+                const L2 = 0.8;
+                const L3 = 0.6;
+                const r = Math.sqrt(x*x + y*y);
+
+                if (r > L1 + L2 + L3 || r < Math.abs(L1 - L2 - L3)) {
+                    resultDiv.innerHTML = `
+                        <div class="result" style="background: #ffebee; border-left-color: #f44336;">
+                            <h4 style="color: #f44336;">❌ Target Unreachable</h4>
+                            <pre>Target position (${x}, ${y}, ${z}) is outside the robot's workspace.
+Robot max reach: ${(L1+L2+L3).toFixed(2)} m
+Target distance: ${r.toFixed(2)} m</pre>
+                        </div>
+                    `;
+                    return;
+                }
+
+                // Simplified 3DOF IK (assumes planar, ignores orientation)
+                const r_wrist = Math.sqrt((r - L3)*(r - L3));
+                const cos_theta2 = (r_wrist*r_wrist - L1*L1 - L2*L2) / (2*L1*L2);
+
+                if (Math.abs(cos_theta2) > 1) {
+                    resultDiv.innerHTML = `
+                        <div class="result" style="background: #fff3cd; border-left-color: #ffc107;">
+                            <h4 style="color: #856404;">⚠️ Configuration Issue</h4>
+                            <pre>Cannot find valid solution for this target.
+Try a different position within the workspace.</pre>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const theta2 = Math.acos(cos_theta2);
+                const k1 = L1 + L2*Math.cos(theta2);
+                const k2 = L2*Math.sin(theta2);
+                const theta1 = Math.atan2(y, x) - Math.atan2(k2, k1);
+                const theta3 = 0; // Simplified: assuming end-effector horizontal
+
+                resultDiv.innerHTML = `
+                    <div class="result">
+                        <h4>🎯 Inverse Kinematics Result (Simplified)</h4>
+                        <pre><strong>Target Position:</strong> (${x}, ${y}, ${z}) m
+<strong>Robot:</strong> 3-DOF Planar
+
+<strong>One Solution:</strong>
+  Joint 1: ${(theta1*180/Math.PI).toFixed(2)}°
+  Joint 2: ${(theta2*180/Math.PI).toFixed(2)}°
+  Joint 3: ${(theta3*180/Math.PI).toFixed(2)}°
+
+<strong>Note:</strong> This is a simplified solution.
+For full 6DOF IK, use the Python version.</pre>
                     </div>
                 `;
             } else {
@@ -975,11 +1205,34 @@ Please use the Python version for full IK capabilities.</pre>
                     <td><strong>J${i+1}</strong></td>
                     <td><input type="number" id="custom-theta-${i}" value="0" step="1"></td>
                     <td><input type="number" id="custom-d-${i}" value="0" step="0.1"></td>
-                    <td><input type="number" id="custom-a-${i}" value="1.0" step="0.1"></td>
+                    <td><input type="number" id="custom-a-${i}" value="${1.0 - i*0.2}" step="0.1"></td>
                     <td><input type="number" id="custom-alpha-${i}" value="0" step="1"></td>
                 `;
                 tbody.appendChild(row);
             }
+        }
+
+        function visualizeCustomRobotOnly() {
+            const dof = parseInt(document.getElementById('custom-dof').value);
+            const dhParams = [];
+
+            for (let i = 0; i < dof; i++) {
+                dhParams.push({
+                    theta: parseFloat(document.getElementById(`custom-theta-${i}`).value) * Math.PI / 180,
+                    d: parseFloat(document.getElementById(`custom-d-${i}`).value),
+                    a: parseFloat(document.getElementById(`custom-a-${i}`).value),
+                    alpha: parseFloat(document.getElementById(`custom-alpha-${i}`).value) * Math.PI / 180
+                });
+            }
+
+            const tempRobot = {
+                name: 'Preview',
+                dof: dof,
+                dh: dhParams
+            };
+
+            const joints = Array(dof).fill(0);
+            visualizeRobot(tempRobot, joints, customScene, customRobotMeshes);
         }
 
         function testCustomRobot() {
@@ -1035,17 +1288,82 @@ Please use the Python version for full IK capabilities.</pre>
 <strong>DH Parameters:</strong>
 ${dhParams.map((dh, i) => `  J${i+1}: θ=${(dh.theta*180/Math.PI).toFixed(1)}° d=${dh.d.toFixed(3)}m a=${dh.a.toFixed(3)}m α=${(dh.alpha*180/Math.PI).toFixed(1)}°`).join('\n')}
 
-💡 Tip: You can now use this robot configuration in your Python code!</pre>
+💡 Tip: You can now use this configuration in Motor Selection tab!</pre>
                 </div>
             `;
+
+            // Visualize
+            visualizeRobot(customRobot, joints, customScene, customRobotMeshes);
         }
 
         // ========================================================================
         // MOTOR SELECTION
         // ========================================================================
 
-        function updateMotorInputs() {
-            const dof = parseInt(document.getElementById('motor-dof').value);
+        function updateMotorRobotConfig() {
+            const source = document.getElementById('motor-robot-source').value;
+            document.getElementById('motor-preset-config').style.display = source === 'preset' ? 'block' : 'none';
+            document.getElementById('motor-manual-config').style.display = source === 'manual' ? 'block' : 'none';
+
+            if (source === 'preset') {
+                loadPresetRobotConfig();
+            } else if (source === 'custom') {
+                loadCustomRobotConfig();
+            } else {
+                updateMotorInputs();
+            }
+        }
+
+        function loadPresetRobotConfig() {
+            const robotType = document.getElementById('motor-preset-robot').value;
+            const robot = robots[robotType];
+
+            displayDHConfig(robot);
+            updateMotorInputsForRobot(robot.dof);
+        }
+
+        function loadCustomRobotConfig() {
+            if (!customRobot) {
+                alert('Please create a custom robot in the Custom Robot tab first!');
+                document.getElementById('motor-robot-source').value = 'preset';
+                updateMotorRobotConfig();
+                return;
+            }
+
+            displayDHConfig(customRobot);
+            updateMotorInputsForRobot(customRobot.dof);
+        }
+
+        function displayDHConfig(robot) {
+            const container = document.getElementById('motor-dh-display');
+            let html = `<strong>${robot.name}</strong> - ${robot.dof} DOF<br><br>`;
+            html += `<table class="dh-table" style="font-size: 0.9em;">
+                <thead>
+                    <tr>
+                        <th>Joint</th>
+                        <th>θ (deg)</th>
+                        <th>d (m)</th>
+                        <th>a (m)</th>
+                        <th>α (deg)</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+            robot.dh.forEach((dh, i) => {
+                html += `<tr>
+                    <td><strong>J${i+1}</strong></td>
+                    <td>${(dh.theta * 180 / Math.PI).toFixed(1)}</td>
+                    <td>${dh.d.toFixed(3)}</td>
+                    <td>${dh.a.toFixed(3)}</td>
+                    <td>${(dh.alpha * 180 / Math.PI).toFixed(1)}</td>
+                </tr>`;
+            });
+
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+        }
+
+        function updateMotorInputsForRobot(dof) {
             const container = document.getElementById('motor-masses');
             container.innerHTML = '';
 
@@ -1060,46 +1378,98 @@ ${dhParams.map((dh, i) => `  J${i+1}: θ=${(dh.theta*180/Math.PI).toFixed(1)}° 
             }
         }
 
+        function updateMotorInputs() {
+            const dof = parseInt(document.getElementById('motor-manual-dof').value);
+            updateMotorInputsForRobot(dof);
+
+            const container = document.getElementById('motor-dh-display');
+            container.innerHTML = `<p style="color: #666; text-align: center;">Manual configuration selected. Enter link masses below.</p>`;
+        }
+
         function calculateMotorTorque() {
-            const dof = parseInt(document.getElementById('motor-dof').value);
+            const source = document.getElementById('motor-robot-source').value;
+            let dof, robot = null;
+
+            if (source === 'preset') {
+                const robotType = document.getElementById('motor-preset-robot').value;
+                robot = robots[robotType];
+                dof = robot.dof;
+            } else if (source === 'custom') {
+                if (!customRobot) {
+                    alert('Please create a custom robot first!');
+                    return;
+                }
+                robot = customRobot;
+                dof = robot.dof;
+            } else {
+                dof = parseInt(document.getElementById('motor-manual-dof').value);
+            }
+
             const masses = [];
             for (let i = 0; i < dof; i++) {
                 masses.push(parseFloat(document.getElementById(`mass-${i}`).value));
             }
             const payload = parseFloat(document.getElementById('motor-payload').value);
             const safety = parseFloat(document.getElementById('motor-safety').value);
+            const linkUnit = parseFloat(document.getElementById('motor-link-unit').value);
 
             const g = 9.81;
             const torques = [];
+            const peakTorques = [];
 
-            // Simplified torque calculation (worst case)
+            // More accurate torque calculation using link lengths
             for (let i = 0; i < dof; i++) {
                 let torque = 0;
+                let cumulativeLength = 0;
+
+                // Calculate effective moment arm for each mass beyond this joint
                 for (let j = i; j < dof; j++) {
-                    torque += masses[j] * g * (dof - i);
+                    const linkLength = robot ? Math.abs(robot.dh[j].a) : linkUnit;
+                    cumulativeLength += linkLength;
+                    torque += masses[j] * g * cumulativeLength;
                 }
-                torque += payload * g * (dof - i);
-                torque *= safety;
-                torques.push(torque);
+
+                // Add payload torque
+                torque += payload * g * cumulativeLength;
+
+                // Apply safety factor
+                const safeTorque = torque * safety;
+                torques.push(safeTorque);
+                peakTorques.push(torque); // Peak before safety
             }
 
             let resultHTML = `
                 <div class="result">
-                    <h4>⚙️ Motor Torque Results</h4>
-                    <pre><strong>Configuration:</strong> ${dof}-DOF Robot
-<strong>Payload:</strong> ${payload} kg
-<strong>Safety Factor:</strong> ${safety}x
+                    <h4>⚙️ Motor Torque Calculation Results</h4>
+                    <pre><strong>Robot Configuration:</strong>
+${robot ? robot.name : 'Manual Configuration'} (${dof}-DOF)
 
-<strong>Required Motor Torques:</strong>
+<strong>Parameters:</strong>
+  Payload: ${payload} kg
+  Safety Factor: ${safety}x
+  Total Robot Mass: ${masses.reduce((a, b) => a + b, 0).toFixed(2)} kg
+
+<strong>Required Motor Torques (with safety factor):</strong>
 `;
 
             torques.forEach((torque, i) => {
-                resultHTML += `  Motor ${i+1}: ${torque.toFixed(2)} Nm\n`;
+                resultHTML += `  Motor ${i+1}: ${torque.toFixed(2)} Nm (peak: ${peakTorques[i].toFixed(2)} Nm)\n`;
+                resultHTML += `            @ Joint ${i+1}`;
+                if (robot) {
+                    resultHTML += ` (link length: ${Math.abs(robot.dh[i].a).toFixed(3)} m)`;
+                }
+                resultHTML += `\n`;
             });
 
             resultHTML += `
-<strong>Note:</strong> These are simplified calculations for worst-case scenarios.
-For accurate results with dynamics, use the Python version.</pre>
+<strong>Recommendations:</strong>
+  - Motor 1 (base) requires highest torque
+  - Consider gearbox for high torque joints
+  - Motors must support both continuous and peak torques
+  - Verify motor specs with manufacturer data
+
+<strong>Note:</strong> These calculations assume worst-case static loading.
+For dynamic analysis, use the full Python version.</pre>
                 </div>
             `;
 
@@ -1112,9 +1482,12 @@ For accurate results with dynamics, use the Python version.</pre>
 
         window.onload = function() {
             updateFKSliders();
-            updateMotorInputs();
             updateCustomDHTable();
-            setTimeout(() => initThreeJS(), 500);
+            updateMotorRobotConfig();
+            setTimeout(() => {
+                initThreeJS();
+                initCustomThreeJS();
+            }, 500);
         };
     </script>
 </body>
