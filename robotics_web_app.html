@@ -1213,15 +1213,45 @@ Please use the Python version for full IK capabilities.</pre>
         }
 
         function visualizeCustomRobotOnly() {
+            // Ensure custom scene is initialized
+            if (!customScene || !customRenderer) {
+                initCustomThreeJS();
+                // Wait a bit for initialization
+                setTimeout(() => visualizeCustomRobotOnly(), 100);
+                return;
+            }
+
             const dof = parseInt(document.getElementById('custom-dof').value);
             const dhParams = [];
 
+            // Validate and read DH parameters
             for (let i = 0; i < dof; i++) {
+                const thetaEl = document.getElementById(`custom-theta-${i}`);
+                const dEl = document.getElementById(`custom-d-${i}`);
+                const aEl = document.getElementById(`custom-a-${i}`);
+                const alphaEl = document.getElementById(`custom-alpha-${i}`);
+
+                if (!thetaEl || !dEl || !aEl || !alphaEl) {
+                    console.error(`Missing input fields for joint ${i}`);
+                    alert(`Error: Please ensure all DH parameter fields are filled for ${dof} joints.`);
+                    return;
+                }
+
+                const theta = parseFloat(thetaEl.value);
+                const d = parseFloat(dEl.value);
+                const a = parseFloat(aEl.value);
+                const alpha = parseFloat(alphaEl.value);
+
+                if (isNaN(theta) || isNaN(d) || isNaN(a) || isNaN(alpha)) {
+                    alert(`Error: Invalid values in Joint ${i+1}. Please enter valid numbers.`);
+                    return;
+                }
+
                 dhParams.push({
-                    theta: parseFloat(document.getElementById(`custom-theta-${i}`).value) * Math.PI / 180,
-                    d: parseFloat(document.getElementById(`custom-d-${i}`).value),
-                    a: parseFloat(document.getElementById(`custom-a-${i}`).value),
-                    alpha: parseFloat(document.getElementById(`custom-alpha-${i}`).value) * Math.PI / 180
+                    theta: theta * Math.PI / 180,
+                    d: d,
+                    a: a,
+                    alpha: alpha * Math.PI / 180
                 });
             }
 
@@ -1232,21 +1262,58 @@ Please use the Python version for full IK capabilities.</pre>
             };
 
             const joints = Array(dof).fill(0);
+
+            console.log('Visualizing custom robot:', tempRobot);
+            console.log('Custom scene exists:', !!customScene);
+            console.log('Custom renderer exists:', !!customRenderer);
+
             visualizeRobot(tempRobot, joints, customScene, customRobotMeshes);
+
+            // Force render update
+            if (customRenderer && customScene && customCamera) {
+                customRenderer.render(customScene, customCamera);
+            }
         }
 
         function testCustomRobot() {
+            // Ensure custom scene is initialized
+            if (!customScene || !customRenderer) {
+                initCustomThreeJS();
+            }
+
             const dof = parseInt(document.getElementById('custom-dof').value);
             const name = document.getElementById('custom-name').value;
             const convention = document.getElementById('custom-convention').value;
 
             const dhParams = [];
+
+            // Validate and read DH parameters
             for (let i = 0; i < dof; i++) {
+                const thetaEl = document.getElementById(`custom-theta-${i}`);
+                const dEl = document.getElementById(`custom-d-${i}`);
+                const aEl = document.getElementById(`custom-a-${i}`);
+                const alphaEl = document.getElementById(`custom-alpha-${i}`);
+
+                if (!thetaEl || !dEl || !aEl || !alphaEl) {
+                    alert(`Error: Missing DH parameter fields for joint ${i+1}`);
+                    return;
+                }
+
+                const theta = parseFloat(thetaEl.value);
+                const d = parseFloat(dEl.value);
+                const a = parseFloat(aEl.value);
+                const alpha = parseFloat(alphaEl.value);
+
+                if (isNaN(theta) || isNaN(d) || isNaN(a) || isNaN(alpha)) {
+                    alert(`Error: Invalid values in Joint ${i+1}. Please enter valid numbers.`);
+                    return;
+                }
+
                 dhParams.push({
-                    theta: parseFloat(document.getElementById(`custom-theta-${i}`).value) * Math.PI / 180,
-                    d: parseFloat(document.getElementById(`custom-d-${i}`).value),
-                    a: parseFloat(document.getElementById(`custom-a-${i}`).value),
-                    alpha: parseFloat(document.getElementById(`custom-alpha-${i}`).value) * Math.PI / 180
+                    theta: theta * Math.PI / 180,
+                    d: d,
+                    a: a,
+                    alpha: alpha * Math.PI / 180
                 });
             }
 
@@ -1293,7 +1360,10 @@ ${dhParams.map((dh, i) => `  J${i+1}: θ=${(dh.theta*180/Math.PI).toFixed(1)}° 
             `;
 
             // Visualize
-            visualizeRobot(customRobot, joints, customScene, customRobotMeshes);
+            if (customScene && customRenderer) {
+                visualizeRobot(customRobot, joints, customScene, customRobotMeshes);
+                customRenderer.render(customScene, customCamera);
+            }
         }
 
         // ========================================================================
