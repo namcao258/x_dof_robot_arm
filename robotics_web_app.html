@@ -498,6 +498,13 @@
                             </div>
                         </div>
                     </div>
+
+                    <div class="section">
+                        <h3>Joint Control</h3>
+                        <p style="margin-bottom: 10px; color: #666;">Điều khiển các góc khớp để kiểm tra robot:</p>
+                        <div id="custom-joint-sliders"></div>
+                        <div id="custom-fk-result"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -816,6 +823,10 @@
             const container = document.getElementById('visualization');
             if (!container || container.querySelector('canvas')) return;
 
+            // Remove viz-info placeholder
+            const vizInfo = container.querySelector('.viz-info');
+            if (vizInfo) vizInfo.remove();
+
             scene = new THREE.Scene();
             scene.background = new THREE.Color(0x1a1a2e);
 
@@ -868,7 +879,39 @@
         // THREE.JS VISUALIZATION - Custom Robot Tab
         function initCustomThreeJS() {
             const container = document.getElementById('custom-visualization');
-            if (!container || container.querySelector('canvas')) return;
+            console.log('initCustomThreeJS called', {
+                container: !!container,
+                hasCanvas: !!container?.querySelector('canvas'),
+                width: container?.clientWidth,
+                height: container?.clientHeight
+            });
+
+            if (!container) {
+                console.error('Custom visualization container not found!');
+                return;
+            }
+
+            // Check if container has dimensions (tab must be visible)
+            if (container.clientWidth === 0 || container.clientHeight === 0) {
+                console.warn('Container has no dimensions (tab may be hidden). Retrying...');
+                setTimeout(() => initCustomThreeJS(), 100);
+                return;
+            }
+
+            // Check if already initialized
+            if (container.querySelector('canvas')) {
+                console.log('Canvas already exists, skipping initialization');
+                return;
+            }
+
+            // Remove viz-info placeholder
+            const vizInfo = container.querySelector('.viz-info');
+            if (vizInfo) {
+                console.log('Removing viz-info placeholder');
+                vizInfo.remove();
+            }
+
+            console.log('Creating Three.js scene...');
 
             customScene = new THREE.Scene();
             customScene.background = new THREE.Color(0x1a1a2e);
@@ -885,6 +928,12 @@
             customRenderer = new THREE.WebGLRenderer({ antialias: true });
             customRenderer.setSize(container.clientWidth, container.clientHeight);
             container.appendChild(customRenderer.domElement);
+            console.log('✅ Canvas created and appended!', {
+                canvasWidth: customRenderer.domElement.width,
+                canvasHeight: customRenderer.domElement.height,
+                containerWidth: container.clientWidth,
+                containerHeight: container.clientHeight
+            });
 
             customControls = new THREE.OrbitControls(customCamera, customRenderer.domElement);
             customControls.enableDamping = true;
@@ -897,11 +946,65 @@
             directionalLight.position.set(5, 5, 5);
             customScene.add(directionalLight);
 
-            const gridHelper = new THREE.GridHelper(10, 20, 0x444444, 0x222222);
+            // Enhanced grid with subdivisions (on XY plane - ground)
+            // Rotate grid to be horizontal (XY plane instead of XZ)
+            const gridHelper = new THREE.GridHelper(10, 20, 0x666666, 0x333333);
+            gridHelper.rotation.x = Math.PI / 2;  // Rotate to XY plane
             customScene.add(gridHelper);
 
-            const axesHelper = new THREE.AxesHelper(1);
+            // Larger axis helper (Y-axis points up)
+            const axesHelper = new THREE.AxesHelper(2);
             customScene.add(axesHelper);
+
+            // Add axis labels using canvas texture
+            function createAxisLabel(text, color) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 128;
+                canvas.height = 64;
+                const context = canvas.getContext('2d');
+                context.fillStyle = color;
+                context.font = 'Bold 48px Arial';
+                context.textAlign = 'center';
+                context.fillText(text, 64, 48);
+
+                const texture = new THREE.CanvasTexture(canvas);
+                const material = new THREE.SpriteMaterial({ map: texture });
+                const sprite = new THREE.Sprite(material);
+                sprite.scale.set(0.5, 0.25, 1);
+                return sprite;
+            }
+
+            // Add X, Y, Z labels (Y-up convention: Y is vertical)
+            const xLabel = createAxisLabel('X', '#ff0000');
+            xLabel.position.set(2.3, 0, 0);
+            customScene.add(xLabel);
+
+            const yLabel = createAxisLabel('Y', '#00ff00');
+            yLabel.position.set(0, 2.3, 0);  // Y-axis vertical (up)
+            customScene.add(yLabel);
+
+            const zLabel = createAxisLabel('Z', '#0000ff');
+            zLabel.position.set(0, 0, 2.3);
+            customScene.add(zLabel);
+
+            // Add grid lines for each axis with markers (on ground plane XZ)
+            const lineMaterial = new THREE.LineBasicMaterial({ color: 0x888888 });
+            for (let i = -5; i <= 5; i++) {
+                if (i === 0) continue;
+                // X-axis markers on ground
+                const xGeom = new THREE.BufferGeometry().setFromPoints([
+                    new THREE.Vector3(i, 0, -0.1),
+                    new THREE.Vector3(i, 0, 0.1)
+                ]);
+                customScene.add(new THREE.Line(xGeom, lineMaterial));
+
+                // Z-axis markers on ground
+                const zGeom = new THREE.BufferGeometry().setFromPoints([
+                    new THREE.Vector3(-0.1, 0, i),
+                    new THREE.Vector3(0.1, 0, i)
+                ]);
+                customScene.add(new THREE.Line(zGeom, lineMaterial));
+            }
 
             function animate() {
                 requestAnimationFrame(animate);
@@ -1213,8 +1316,11 @@ Please use the Python version for full IK capabilities.</pre>
         }
 
         function visualizeCustomRobotOnly() {
+            console.log('visualizeCustomRobotOnly called');
+
             // Ensure custom scene is initialized
             if (!customScene || !customRenderer) {
+                console.log('Initializing custom scene...');
                 initCustomThreeJS();
                 // Wait a bit for initialization
                 setTimeout(() => visualizeCustomRobotOnly(), 100);
@@ -1276,8 +1382,11 @@ Please use the Python version for full IK capabilities.</pre>
         }
 
         function testCustomRobot() {
+            console.log('testCustomRobot called');
+
             // Ensure custom scene is initialized
             if (!customScene || !customRenderer) {
+                console.log('Initializing custom scene...');
                 initCustomThreeJS();
             }
 
@@ -1364,6 +1473,84 @@ ${dhParams.map((dh, i) => `  J${i+1}: θ=${(dh.theta*180/Math.PI).toFixed(1)}° 
                 visualizeRobot(customRobot, joints, customScene, customRobotMeshes);
                 customRenderer.render(customScene, customCamera);
             }
+
+            // Update joint control sliders
+            updateCustomJointSliders();
+        }
+
+        function updateCustomJointSliders() {
+            if (!customRobot) return;
+
+            const container = document.getElementById('custom-joint-sliders');
+            container.innerHTML = '';
+
+            for (let i = 0; i < customRobot.dof; i++) {
+                const div = document.createElement('div');
+                div.className = 'slider-container';
+                div.innerHTML = `
+                    <div class="slider-label">
+                        <label>Joint ${i+1} (deg):</label>
+                        <span id="custom-joint${i}-value">0°</span>
+                    </div>
+                    <input type="range" id="custom-joint${i}" min="-180" max="180" value="0" step="1"
+                           oninput="document.getElementById('custom-joint${i}-value').textContent = this.value + '°'; updateCustomRobotFK()">
+                `;
+                container.appendChild(div);
+            }
+
+            updateCustomRobotFK();
+        }
+
+        function updateCustomRobotFK() {
+            console.log('updateCustomRobotFK called', {
+                hasCustomRobot: !!customRobot,
+                hasCustomScene: !!customScene,
+                hasCustomRenderer: !!customRenderer
+            });
+
+            if (!customRobot || !customScene || !customRenderer) {
+                console.warn('Cannot update FK - missing required objects');
+                return;
+            }
+
+            const joints = [];
+            for (let i = 0; i < customRobot.dof; i++) {
+                const slider = document.getElementById(`custom-joint${i}`);
+                if (slider) {
+                    const deg = parseFloat(slider.value);
+                    joints.push(deg * Math.PI / 180);
+                }
+            }
+
+            // Calculate FK
+            let T = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]];
+            for (let i = 0; i < customRobot.dof; i++) {
+                const dh = customRobot.dh[i];
+                const Ti = dhMatrix(dh.a, dh.alpha, dh.d, joints[i] + dh.theta);
+                T = matrixMultiply(T, Ti);
+            }
+
+            const x = T[0][3].toFixed(4);
+            const y = T[1][3].toFixed(4);
+            const z = T[2][3].toFixed(4);
+
+            // Update result display
+            const resultDiv = document.getElementById('custom-fk-result');
+            resultDiv.innerHTML = `
+                <div class="result" style="margin-top: 10px;">
+                    <h4>📍 End-Effector Position</h4>
+                    <pre><strong>Position:</strong>
+  X = ${x} m
+  Y = ${y} m
+  Z = ${z} m
+
+<strong>Distance:</strong> ${Math.sqrt(x*x + y*y + z*z).toFixed(4)} m</pre>
+                </div>
+            `;
+
+            // Visualize
+            visualizeRobot(customRobot, joints, customScene, customRobotMeshes);
+            customRenderer.render(customScene, customCamera);
         }
 
         // ========================================================================
@@ -1554,9 +1741,10 @@ For dynamic analysis, use the full Python version.</pre>
             updateFKSliders();
             updateCustomDHTable();
             updateMotorRobotConfig();
+            // Only initialize FK tab on load (it's the default active tab)
             setTimeout(() => {
                 initThreeJS();
-                initCustomThreeJS();
+                // Don't initialize custom scene until user switches to that tab
             }, 500);
         };
     </script>
